@@ -1,2 +1,37 @@
-# resources
-Verified open-source tools, free developer resources, hackathon opportunities, roadmaps and practical guides for real builders.
+# Build4Real Resources
+
+A small, source-reviewed catalog of practical build tools, student benefits, hackathons, and learning paths. The JSON is deliberately easy to inspect and contribute to. No account, database, paid API or dependency installation is needed to read or validate it.
+
+## Quick start
+
+```bash
+python3 scripts/catalog.py validate
+python3 scripts/catalog.py opportunities
+python3 -m unittest discover -s tests -v
+```
+
+Browse [the catalog](data/catalog.json). Each item includes a source and the date it was checked. Opportunity deadlines are stored in UTC and in the organizer's original time zone. The listing command computes expiry from the timestamp; it is not a live registration checker. The initial data was checked on December 31, 2026. Follow official event pages for changes, eligibility, registration cutoffs and costs. Never assume an event will be free to build for just because entry is free.
+
+## How to use the catalog
+
+- **Open-source** / **public-domain**: you may run the software yourself under its stated terms; hardware and hosting still cost resources. Review each dependency and AI model's license separately.
+- **Free tier**: a provider-hosted offering with terms and quotas. Avoid entering payment details or enabling billing until you understand what will be charged.
+- **Student benefit**: eligibility and verification required; benefits may be temporary, capped, or discounted instead of entirely free.
+- **Opportunities**: official pages provide the current rules; our suggested builds are original examples, not official challenge statements. There is no promised sponsorship, place, partner credit or affiliation.
+- **Roadmaps**: small milestones toward repeatable engineering, complete with a deliverable rather than a stack of courses.
+
+Start with local fixtures and open-source software. Use synthetic data and test permission boundaries before integrating a real service or sensitive information.
+
+## Contribute
+
+1. Read the organization contribution guidelines and this repository's license.
+2. Open an issue with a verified official link and a proposed improvement. Avoid duplicates.
+3. Add one entry or a focused correction via a PR, with an actual check date and specific restrictions. Never add personal data, referral codes, promotional spam, or secrets.
+4. Verify deadlines and time zones using official rules and dates. Label unclear eligibility and fees rather than making promises. Recheck listings regularly.
+5. Run all validation and tests before proposing the change. Disclose AI assistance and review the facts yourself.
+
+The initial release intentionally uses one versioned JSON document, three small arrays, and a standard-library Python validator. Do not scrape authenticated portals or bypass limits. A reviewer decides whether an entry belongs; submission does not imply acceptance. Do not automatically publish discovered links.
+
+## License
+
+Build4Real's original code and catalog text are released under the [MIT License](LICENSE). Linked third-party tools and offers have their own terms; this does not relicense their content.
