@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "data" / "catalog.json"
-GROUPS = ("resources", "opportunities", "roadmaps", "problem_statements")
+GROUPS = ("resources", "opportunities", "roadmaps", "problem_statements", "curriculum")
 COMMON = ("id", "name", "category", "summary", "source_url", "source_checked_at",
           "eligibility", "limitations")
 ACCESS = {"open-source", "public-domain", "free-tier", "student-benefit"}
@@ -44,6 +44,12 @@ def validate(catalog, now=None):
     if not isinstance(catalog, dict) or catalog.get("schema_version") != 1:
         return ["unsupported or missing schema_version"]
     seen = set()
+    levels = {"beginner": 0, "intermediate": 1, "advanced": 2}
+    completed = {}
+    problem_ids = {
+        row.get("id") for row in catalog.get("problem_statements", [])
+        if isinstance(row, dict) and isinstance(row.get("id"), str)
+    } if isinstance(catalog.get("problem_statements"), list) else set()
     def required(item, key, where):
         value = item.get(key)
         if not isinstance(value, str) or not value.strip():
@@ -140,12 +146,50 @@ def validate(catalog, now=None):
                 if not isinstance(steps, list) or len(steps) < 3 or any(not isinstance(s, str) or not s.strip() for s in steps):
                     errors.append(f"{where}: expected at least three roadmap steps")
                 required(row, "deliverable", where)
+                if name == "curriculum":
+                    level = row.get("level")
+                    if not isinstance(level, str) or level not in levels:
+                        errors.append(f"{where}: invalid learning level")
+                    for key, minimum in (("prerequisites", 0), ("problem_ids", 0), ("acceptance", 2)):
+                        values = row.get(key)
+                        if not isinstance(values, list) or len(values) < minimum or any(not isinstance(v, str) or not v.strip() for v in values):
+                            errors.append(f"{where}: invalid {key} array")
+                            continue
+                        if len(set(values)) != len(values):
+                            errors.append(f"{where}: duplicate {key}")
+                        if key == "prerequisites":
+                            for value in values:
+                                if value not in completed:
+                                    errors.append(f"{where}: prerequisite must be an earlier curriculum module: {value}")
+                                elif isinstance(level, str) and level in levels and completed[value] > levels[level]:
+                                    errors.append(f"{where}: prerequisite level exceeds module level")
+                        if key == "problem_ids":
+                            for value in values:
+                                if value not in problem_ids:
+                                    errors.append(f"{where}: unknown problem id {value}")
+                    if isinstance(ident, str) and isinstance(level, str) and level in levels:
+                        completed[ident] = levels[level]
+                    refs = row.get("references", [])
+                    if not isinstance(refs, list):
+                        errors.append(f"{where}: invalid references array")
+                        refs = []
+                    for ref in refs:
+                        if not isinstance(ref, dict):
+                            errors.append(f"{where}: invalid reference")
+                        else:
+                            required(ref, "name", where)
+                            check_url(ref.get("url"), where)
+                    if "issue_url" in row:
+                        check_url(row["issue_url"], where)
+                        if not isinstance(row["issue_url"], str) or not re.fullmatch(r"https://github\.com/Build4real/build-lab/issues/[1-9][0-9]*", row["issue_url"]):
+                            errors.append(f"{where}: issue_url must be a Build Lab issue")
     return errors
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("validate", "opportunities", "problems"))
+    parser.add_argument("command", choices=("validate", "opportunities", "problems", "curriculum"))
+    parser.add_argument("--level", choices=("beginner", "intermediate", "advanced"), help="Filter curriculum by level")
     parser.add_argument("--catalog", type=Path, default=CATALOG)
     parser.add_argument("--at", help="Override current time using ISO UTC timestamp ending in Z")
     args = parser.parse_args(argv)
@@ -165,6 +209,10 @@ def main(argv=None):
     elif args.command == "problems":
         for problem in catalog["problem_statements"]:
             print(f"{problem['source_kind']:18} {problem['name']} ({problem['region']}) — {problem['source_url']}")
+    elif args.command == "curriculum":
+        for module in catalog["curriculum"]:
+            if args.level is None or module["level"] == args.level:
+                print(f"{module['level']:14} {module['name']} — {module['deliverable']} — {module['source_url']}")
     else:
         for event in sorted(catalog["opportunities"], key=lambda row: row["deadline_utc"] or "9999"):
             status = as_of_status(event, now)

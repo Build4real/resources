@@ -61,6 +61,28 @@ class CatalogTests(unittest.TestCase):
         event["challenge_links"] = None
         self.assertEqual(len(validate(self.data, self.now)), 3)
 
+    def test_curriculum_prerequisite_order_and_level(self):
+        beginner = self.data["curriculum"][0]
+        beginner["prerequisites"] = [beginner["id"], "nonexistent"]
+        self.assertEqual(sum("prerequisite must be" in e for e in validate(self.data, self.now)), 2)
+        beginner["prerequisites"] = []
+        last = self.data["curriculum"][-1]
+        last["level"] = "beginner"
+        self.assertTrue(any("prerequisite level exceeds" in e for e in validate(self.data, self.now)))
+
+    def test_curriculum_problem_refs_and_artifact(self):
+        module = self.data["curriculum"][0]
+        module["problem_ids"] = ["missing"]
+        module["deliverable"] = ""
+        module["acceptance"] = ["one only"]
+        self.assertEqual(len(validate(self.data, self.now)), 3)
+
+    def test_curriculum_references_and_issue_urls(self):
+        module = self.data["curriculum"][0]
+        module["references"] = [{"name": "bad", "url": "http://example.org"}]
+        module["issue_url"] = "https://github.com/Other/repo/issues/1"
+        self.assertEqual(len(validate(self.data, self.now)), 2)
+
     def test_invalid_submission_window(self):
         self.data["opportunities"][0]["submission_start_utc"] = "2028-01-01T00:00:00Z"
         self.assertTrue(any("window" in e for e in validate(self.data, self.now)))
