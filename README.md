@@ -35,3 +35,7 @@ The initial release intentionally uses one versioned JSON document, three small 
 ## License
 
 Build4Real's original code and catalog text are released under the [MIT License](LICENSE). Linked third-party tools and offers have their own terms; this does not relicense their content.
+
+Read the [privacy and safe participation policy](https://github.com/Build4real/.github/blob/main/PRIVACY.md) before submitting community changes. Only adults 18+ should submit public issues/PRs, and only public-safe content. Browsing needs no registration; do not submit personal information or third-party contact data. Follow GitHub and event provider terms.
+
+Track approved resource work on the [Build4Real Pipeline](https://github.com/orgs/Build4real/projects/1).
