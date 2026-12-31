@@ -39,6 +39,28 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(as_of_status(upcoming, utc_datetime(upcoming["deadline_utc"])), "expired")
         self.assertEqual(as_of_status(self.data["opportunities"][0], self.now), "open")
 
+    def test_unknown_deadline_no_invented_timestamp(self):
+        event = next(e for e in self.data["opportunities"] if e["deadline_utc"] is None)
+        self.assertEqual(as_of_status(event, utc_datetime("2030-01-01T00:00:00Z")), "verify")
+        self.assertEqual(validate(self.data, self.now), [])
+        event["deadline_utc"] = "2027-01-20"
+        self.assertTrue(any("UTC timestamp" in e for e in validate(self.data, self.now)))
+
+    def test_provenance_and_issue_links(self):
+        problem = next(p for p in self.data["problem_statements"] if "issue_url" in p)
+        problem["source_kind"] = "official"
+        problem["issue_url"] = "https://github.com/Other/repo/issues/1"
+        problem["acceptance"] = []
+        errors = validate(self.data, self.now)
+        self.assertEqual(len(errors), 3)
+
+    def test_invalid_challenge_source(self):
+        event = self.data["opportunities"][0]
+        event["challenge_status"] = "invented"
+        event["challenge_source_url"] = "javascript:alert(1)"
+        event["challenge_links"] = None
+        self.assertEqual(len(validate(self.data, self.now)), 3)
+
     def test_invalid_submission_window(self):
         self.data["opportunities"][0]["submission_start_utc"] = "2028-01-01T00:00:00Z"
         self.assertTrue(any("window" in e for e in validate(self.data, self.now)))

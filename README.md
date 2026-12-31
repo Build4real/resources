@@ -7,10 +7,11 @@ A small, source-reviewed catalog of practical build tools, student benefits, hac
 ```bash
 python3 scripts/catalog.py validate
 python3 scripts/catalog.py opportunities
+python3 scripts/catalog.py problems
 python3 -m unittest discover -s tests -v
 ```
 
-Browse [the catalog](data/catalog.json). Each item includes a source and the date it was checked. Opportunity deadlines are stored in UTC and in the organizer's original time zone. The listing command computes expiry from the timestamp; it is not a live registration checker. The initial data was checked on December 31, 2026. Follow official event pages for changes, eligibility, registration cutoffs and costs. Never assume an event will be free to build for just because entry is free.
+Browse [the catalog](data/catalog.json). Each item includes a source and the date it was checked. When known exactly, opportunity deadlines are stored in UTC and in the organizer's original time zone. A date-only or unconfirmed cutoff uses null UTC, with the source wording retained and manual verification required. Registration and submission times are separate when known. The listing command computes expiry from the timestamp; it is not a live registration checker. The initial data was checked on December 31, 2026. Follow official event pages for changes, eligibility, registration cutoffs and costs. Never assume an event will be free to build for just because entry is free.
 
 ## How to use the catalog
 
@@ -18,6 +19,8 @@ Browse [the catalog](data/catalog.json). Each item includes a source and the dat
 - **Free tier**: a provider-hosted offering with terms and quotas. Avoid entering payment details or enabling billing until you understand what will be charged.
 - **Student benefit**: eligibility and verification required; benefits may be temporary, capped, or discounted instead of entirely free.
 - **Opportunities**: official pages provide the current rules; our suggested builds are original examples, not official challenge statements. There is no promised sponsorship, place, partner credit or affiliation.
+- **Problem statements**: original Build4Real proposals inspired by UN, India and independent standards sources, or adapted from clearly archived challenges. They are not requests or endorsements by these organizations. Each contains source provenance, date checked, synthetic-data safeguards, measurable acceptance, and an issue link only where an actual Build Lab issue exists.
+- **Hackathon challenge provenance**: official problem summaries are paraphrased and linked; themes, unpublished and not-verified statements are separate categories. Suggested builds remain independent ideas. Never claim all events or problem statements are exhaustive.
 - **Roadmaps**: small milestones toward repeatable engineering, complete with a deliverable rather than a stack of courses.
 
 Start with local fixtures and open-source software. Use synthetic data and test permission boundaries before integrating a real service or sensitive information.
@@ -30,7 +33,7 @@ Start with local fixtures and open-source software. Use synthetic data and test 
 4. Verify deadlines and time zones using official rules and dates. Label unclear eligibility and fees rather than making promises. Recheck listings regularly.
 5. Run all validation and tests before proposing the change. Disclose AI assistance and review the facts yourself.
 
-The initial release intentionally uses one versioned JSON document, three small arrays, and a standard-library Python validator. Do not scrape authenticated portals or bypass limits. A reviewer decides whether an entry belongs; submission does not imply acceptance. Do not automatically publish discovered links.
+The catalog uses one versioned JSON document, four arrays, and a standard-library Python validator. Do not scrape authenticated portals or bypass limits. A reviewer decides whether an entry belongs; submission does not imply acceptance. Do not automatically publish discovered links.
 
 ## License
 

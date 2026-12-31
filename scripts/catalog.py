@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "data" / "catalog.json"
-GROUPS = ("resources", "opportunities", "roadmaps")
+GROUPS = ("resources", "opportunities", "roadmaps", "problem_statements")
 COMMON = ("id", "name", "category", "summary", "source_url", "source_checked_at",
           "eligibility", "limitations")
 ACCESS = {"open-source", "public-domain", "free-tier", "student-benefit"}
@@ -23,7 +23,7 @@ def utc_datetime(value):
 
 
 def as_of_status(event, now):
-    if now >= utc_datetime(event["deadline_utc"]):
+    if event.get("deadline_utc") and now >= utc_datetime(event["deadline_utc"]):
         return "expired"
     start = event.get("submission_start_utc")
     if event["status"] == "closed":
@@ -31,7 +31,7 @@ def as_of_status(event, now):
     if start:
         return "upcoming" if now < utc_datetime(start) else "open"
     # No start should be invented when the source does not provide an exact time.
-    return event["status"]
+    return event["status"] if event.get("deadline_utc") else "verify"
 
 
 def load_catalog(path=CATALOG):
@@ -91,18 +91,50 @@ def validate(catalog, now=None):
                     required(row, "license", where)
                 required(row, "next_step", where)
             elif name == "opportunities":
-                for key in ("deadline_original", "deadline_utc", "format", "registration_url", "suggested_build"):
+                for key in ("deadline_original", "format", "registration_url", "suggested_build", "challenge_summary"):
                     required(row, key, where)
                 check_url(row.get("registration_url"), where)
-                if row.get("status") not in {"open", "upcoming", "closed"}:
+                if row.get("status") not in {"open", "upcoming", "closed", "unconfirmed"}:
                     errors.append(f"{where}: invalid declared status")
+                if row.get("challenge_status") not in {"official", "themes", "not-published", "not-verified"}:
+                    errors.append(f"{where}: invalid challenge provenance")
+                check_url(row.get("challenge_source_url"), where)
+                links = row.get("challenge_links", [])
+                if not isinstance(links, list):
+                    errors.append(f"{where}: expected challenge_links array")
+                    links = []
+                for link in links:
+                    if not isinstance(link, dict):
+                        errors.append(f"{where}: invalid challenge link")
+                    else:
+                        required(link, "name", where)
+                        check_url(link.get("url"), where)
+                if "deadline_kind" in row and row["deadline_kind"] not in {"registration", "submission", "registration-and-submission", "unknown"}:
+                    errors.append(f"{where}: invalid deadline_kind")
                 try:
-                    deadline = utc_datetime(row.get("deadline_utc"))
+                    if "deadline_utc" not in row:
+                        raise ValueError("deadline_utc required; null when unconfirmed")
+                    deadline = utc_datetime(row["deadline_utc"]) if row["deadline_utc"] is not None else None
+                    for key in ("registration_deadline_utc", "submission_deadline_utc"):
+                        if row.get(key) is not None:
+                            utc_datetime(row[key])
                     if row.get("submission_start_utc"):
-                        if utc_datetime(row["submission_start_utc"]) >= deadline:
+                        if deadline is None or utc_datetime(row["submission_start_utc"]) >= deadline:
                             errors.append(f"{where}: submission window must end after it starts")
                 except (TypeError, ValueError):
                     errors.append(f"{where}: invalid UTC timestamp")
+            elif name == "problem_statements":
+                if row.get("source_kind") not in {"source-inspired", "archived-challenge"}:
+                    errors.append(f"{where}: invalid source provenance")
+                for key in ("region", "source_organization"):
+                    required(row, key, where)
+                acceptance = row.get("acceptance")
+                if not isinstance(acceptance, list) or len(acceptance) < 2 or any(not isinstance(s, str) or not s.strip() for s in acceptance):
+                    errors.append(f"{where}: expected at least two acceptance criteria")
+                if "issue_url" in row:
+                    check_url(row["issue_url"], where)
+                    if not isinstance(row["issue_url"], str) or not re.fullmatch(r"https://github\.com/Build4real/build-lab/issues/[1-9][0-9]*", row["issue_url"]):
+                        errors.append(f"{where}: issue_url must be a Build Lab issue")
             else:
                 steps = row.get("steps")
                 if not isinstance(steps, list) or len(steps) < 3 or any(not isinstance(s, str) or not s.strip() for s in steps):
@@ -113,7 +145,7 @@ def validate(catalog, now=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("validate", "opportunities"))
+    parser.add_argument("command", choices=("validate", "opportunities", "problems"))
     parser.add_argument("--catalog", type=Path, default=CATALOG)
     parser.add_argument("--at", help="Override current time using ISO UTC timestamp ending in Z")
     args = parser.parse_args(argv)
@@ -130,10 +162,13 @@ def main(argv=None):
         return 1
     if args.command == "validate":
         print("Valid catalog: " + ", ".join(f"{len(catalog[key])} {key}" for key in GROUPS))
+    elif args.command == "problems":
+        for problem in catalog["problem_statements"]:
+            print(f"{problem['source_kind']:18} {problem['name']} ({problem['region']}) — {problem['source_url']}")
     else:
-        for event in sorted(catalog["opportunities"], key=lambda row: utc_datetime(row["deadline_utc"])):
+        for event in sorted(catalog["opportunities"], key=lambda row: row["deadline_utc"] or "9999"):
             status = as_of_status(event, now)
-            print(f"{status:8} {event['deadline_utc']} {event['name']} — {event['source_url']}")
+            print(f"{status:8} {event['deadline_utc'] or event['deadline_original']} {event['name']} — {event['source_url']}")
     return 0
 
 
