@@ -4,6 +4,8 @@ A small, source-reviewed catalog of practical build tools, student benefits, hac
 
 ## Quick start
 
+The standard-library catalog CLI supports Python 3.12 and newer supported Python releases. CI checks Python 3.12 and 3.15; individual curriculum projects may have different dependency constraints.
+
 ```bash
 python3 scripts/catalog.py validate
 python3 scripts/catalog.py opportunities
