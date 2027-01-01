@@ -1,6 +1,6 @@
 # Build4Real Resources
 
-A small, source-reviewed catalog of practical build tools, student benefits, hackathons, and learning paths. The JSON is deliberately easy to inspect and contribute to. No account, database, paid API or dependency installation is needed to read or validate it.
+A source-reviewed catalog of practical build tools, student benefits, hackathons, and learning paths. The JSON is deliberately easy to inspect and contribute to. No account, database, paid API or dependency installation is needed to read or validate it.
 
 ## Quick start
 
@@ -15,7 +15,7 @@ python3 scripts/catalog.py curriculum --level advanced
 python3 -m unittest discover -s tests -v
 ```
 
-Browse [the catalog](data/catalog.json). Each item includes a source and the date it was checked. When known exactly, opportunity deadlines are stored in UTC and in the organizer's original time zone. A date-only or unconfirmed cutoff uses null UTC, with the source wording retained and manual verification required. Registration and submission times are separate when known. The listing command computes expiry from the timestamp; it is not a live registration checker. The initial data was checked on December 31, 2026. Follow official event pages for changes, eligibility, registration cutoffs and costs. Never assume an event will be free to build for just because entry is free.
+Browse [the catalog](data/catalog.json). Each item includes a source and the date it was checked. When known exactly, opportunity deadlines are stored in UTC and in the organizer's original time zone. A date-only or unconfirmed cutoff uses null UTC, with the source wording retained and manual verification required. Registration and submission times are separate when known. The listing command computes expiry from the timestamp; it is not a live registration checker. Every entry has its own source-check date; the January 1, 2027 update adds the MCP & Agent Skills pathway and deadline-stage handling. Registration status is not a live guarantee. Follow official event pages for changes, eligibility, registration cutoffs and costs. Never assume an event will be free to build for just because entry is free.
 
 ## How to use the catalog
 
@@ -29,6 +29,10 @@ Browse [the catalog](data/catalog.json). Each item includes a source and the dat
 - **Roadmaps**: small milestones toward repeatable engineering, complete with a deliverable rather than a stack of courses.
 
 Start with local fixtures and open-source software. Use synthetic data and test permission boundaries before integrating a real service or sensitive information.
+
+## Agent engineering focus
+
+The [MCP & Agent Skills guide](MCP_SKILLS.md) distinguishes repository guidance (AGENTS.md), reusable workflows (SKILL.md), agent–tool connectivity (MCP), agent–agent interoperability (A2A), and the runtime harness that enforces permissions and checks. The canonical catalog includes current protocol references, verified repository licenses and local-first learning paths. Start with the [Build Lab practice skills](https://github.com/Build4real/build-lab/tree/main/skills), not an unreviewed third-party installer.
 
 ## Contribute
 

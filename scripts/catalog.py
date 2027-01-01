@@ -23,15 +23,40 @@ def utc_datetime(value):
 
 
 def as_of_status(event, now):
-    if event.get("deadline_utc") and now >= utc_datetime(event["deadline_utc"]):
-        return "expired"
-    start = event.get("submission_start_utc")
+    """Return a stage-aware status, not proof of active registration."""
     if event["status"] == "closed":
         return "closed"
-    if start:
-        return "upcoming" if now < utc_datetime(start) else "open"
-    # No start should be invented when the source does not provide an exact time.
-    return event["status"] if event.get("deadline_utc") else "verify"
+    if event["status"] == "unconfirmed":
+        return "verify"
+    def parsed(key):
+        value = event.get(key)
+        return utc_datetime(value) if value is not None else None
+    registration = parsed("registration_deadline_utc")
+    submission = parsed("submission_deadline_utc")
+    deadline = parsed("deadline_utc")
+    start = parsed("submission_start_utc")
+    kind = event.get("deadline_kind")
+    if kind in {"registration", "registration-and-submission"}:
+        registration = registration or deadline
+    if kind in {"submission", "registration-and-submission"}:
+        submission = submission or deadline
+    if submission and now >= submission:
+        return "submission-closed"
+    if registration and now >= registration:
+        return "registration-closed-submission-ahead" if submission else "registration-closed"
+    if not registration and not submission and deadline and now >= deadline:
+        return "expired"
+    if start and now < start:
+        return "upcoming"
+    if event["status"] == "upcoming" and not start:
+        return "upcoming"
+    if registration:
+        return "registration-listed"
+    if submission:
+        return "verify-registration"
+    if deadline:
+        return "open" if start else event["status"]
+    return "verify"
 
 
 def load_catalog(path=CATALOG):
@@ -125,7 +150,8 @@ def validate(catalog, now=None):
                         if row.get(key) is not None:
                             utc_datetime(row[key])
                     if row.get("submission_start_utc"):
-                        if deadline is None or utc_datetime(row["submission_start_utc"]) >= deadline:
+                        window_end = utc_datetime(row["submission_deadline_utc"]) if row.get("submission_deadline_utc") else deadline
+                        if window_end is None or utc_datetime(row["submission_start_utc"]) >= window_end:
                             errors.append(f"{where}: submission window must end after it starts")
                 except (TypeError, ValueError):
                     errors.append(f"{where}: invalid UTC timestamp")
@@ -216,7 +242,7 @@ def main(argv=None):
     else:
         for event in sorted(catalog["opportunities"], key=lambda row: row["deadline_utc"] or "9999"):
             status = as_of_status(event, now)
-            print(f"{status:8} {event['deadline_utc'] or event['deadline_original']} {event['name']} — {event['source_url']}")
+            print(f"{status:38} {event['deadline_utc'] or event['deadline_original']} {event['name']} — {event['source_url']}")
     return 0
 
 
